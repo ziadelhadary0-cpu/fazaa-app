@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  phone         String         @unique
+  password      String
+  role          String         @default("CUSTOMER") 
+  createdAt     DateTime       @default(now())
+  orders        Order[]
+  provider      Provider?
+  notifications Notification[] // ضفنا دي
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Service {
+  id         String   @id @default(uuid())
+  code       String   @unique
+  name       String   
+  isActive   Boolean  @default(true)
+  basePrice  Float    @default(0.0) 
+  pricePerKm Float    @default(10.0) 
+  createdAt  DateTime @default(now())
+  orders     Order[]
+}
+
+model Provider {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  vehicleType  String?  
+  isOnline     Boolean  @default(false)
+  currentLat   Float?
+  currentLng   Float?
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id])
+  orders       Order[]
+}
+
+model Order {
+  id               String   @id @default(uuid())
+  customerId       String
+  providerId       String?  
+  serviceId        String
+  status           String   @default("PENDING") 
+  pickupLat        Float
+  pickupLng        Float
+  dropLat          Float    
+  dropLng          Float    
+  distanceKm       Float?   
+  totalPrice       Float?   
+  commissionAmount Float?   
+  driverEarnings   Float?   
+  rating           Int?     
+  review           String?  
+  createdAt        DateTime @default(now())
+
+  customer         User     @relation(fields: [customerId], references: [id])
+  provider         Provider? @relation(fields: [providerId], references: [id])
+  service          Service  @relation(fields: [serviceId], references: [id])
+}
